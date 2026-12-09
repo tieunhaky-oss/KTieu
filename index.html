@@ -1005,16 +1005,16 @@
     <header>
       <a class="logo" href="#" id="logoHome" aria-label="For Truong Boi Yen">For Truong Boi Yen</a>
       <nav aria-label="Main">
-        <a href="#services" data-open="services">Services</a>
-        <a href="#quote" data-open="quote">Quote</a>
-        <a href="#events" data-open="events">Events</a>
-        <a class="pill" href="#book" data-open="book">Book service</a>
+        <a href="#services" data-open="services">Dịch vụ</a>
+        <a href="#quote" data-open="quote">Lời đáng iu</a>
+        <a href="#events" data-open="events">Đặc biệt</a>
+        <a class="pill" href="#book" data-open="book">Đặt lịch hẹn</a>
       </nav>
     </header>
 
     <section class="hero">
       <h1>Hello nguoi yeu</h1>
-      <p class="cap">Góc nhỏ cưng chiều dành riêng cho chị.<br>Mở cửa 24/7 cho những đêm dài ngọt ngào.</p>
+      <p class="cap">Góc nhỏ cưng chiều dành riêng cho chị.<br>Chị nhấn lần lượt các mục để xem dịch vụ bên em nhé</p>
       <a class="go" href="#book" id="go" data-open="book" aria-label="Đặt lịch hẹn với em">
         <svg viewBox="0 0 24 24">
           <path d="M4 12h16M14 6l6 6-6 6" />
@@ -1212,7 +1212,7 @@
                 <select class="field-input" id="guestCount">
                   <option value="1 Lần Thật Lâu">1 Lần Thật Lâu</option>
                   <option value="Combo Cả Buổi Tối">Combo Cả Buổi Tối</option>
-                  <option value="Không Giới Hạn (VIP Truong Boi Yen)">Không Giới Hạn (VIP Truong Boi Yen)</option>
+                  <option value="Không Giới Hạn (VIP KTieu)">Không Giới Hạn (VIP KTieu)</option>
                 </select>
               </div>
             </div>
@@ -1234,7 +1234,7 @@
           <div class="summary-box">
             <div>
               <div class="eyebrow">Phiếu Hẹn Độc Quyền</div>
-              <h3>Lịch Hẹn Của Truong Boi Yen</h3>
+              <h3>Lịch Hẹn Của Bội Yến</h3>
               <ul class="summary-list" style="margin-top:16px">
                 <li><span>Dịch vụ</span><strong id="sumExp">Ôm — 4 đô</strong></li>
                 <li><span>Khung giờ</span><strong id="sumTime">20:30 · Đêm Ngọt Ngào</strong></li>
@@ -1898,16 +1898,16 @@
         },
         quote: {
           eyebrow: "LỜI ĐÁNG IU · 24/7",
-          title: "Dành Riêng Cho Truong Boi Yen",
+          title: "Dành Riêng Cho Bội Yến",
           subtitle: "Những điều nhỏ bé ngọt ngào lưu giữ từng ánh nhìn, cái nắm tay và nỗi nhớ chị mỗi khi hoàng hôn buông."
         },
         events: {
           eyebrow: "LỊCH HẸN ĐẶC BIỆT",
-          title: "Events Cùng Nhau",
+          title: "Đặc Biệt Cùng Nhau",
           subtitle: "Những buổi tối tản bộ, ăn ngon và đi chơi khắp phố phường dành trọn cho hai đứa."
         },
         book: {
-          eyebrow: "BOOK SERVICE",
+          eyebrow: "ĐẶT LỊCH HẸN",
           title: "Đặt Lịch Hẹn Với Em",
           subtitle: "Chọn dịch vụ cưng chiều hoặc buổi hẹn chị thích — phục vụ Truong Boi Yen 24/7 bất cứ khi nào chị muốn."
         }
@@ -2150,14 +2150,15 @@
 
       function sampleSpline(uNorm) {
         const n = SPLINE_POINTS.length;
-        const wrapped = ((uNorm % 1) + 1) % 1;
+        const safeU = Number.isFinite(uNorm) ? uNorm : 0;
+        const wrapped = ((safeU % 1) + 1) % 1;
         const scaled = wrapped * n;
         const i = Math.floor(scaled) % n;
         const t = scaled - Math.floor(scaled);
-        const p0 = SPLINE_POINTS[(i - 1 + n) % n];
-        const p1 = SPLINE_POINTS[i];
-        const p2 = SPLINE_POINTS[(i + 1) % n];
-        const p3 = SPLINE_POINTS[(i + 2) % n];
+        const p0 = SPLINE_POINTS[(i - 1 + n) % n] || SPLINE_POINTS[0];
+        const p1 = SPLINE_POINTS[i] || SPLINE_POINTS[0];
+        const p2 = SPLINE_POINTS[(i + 1) % n] || SPLINE_POINTS[0];
+        const p3 = SPLINE_POINTS[(i + 2) % n] || SPLINE_POINTS[0];
         return catmullRom(p0, p1, p2, p3, t);
       }
 
@@ -2886,7 +2887,7 @@
           const dtStep = Math.min((dt * 1000) / 16.67, 10);
           state.scrollAccum += 5.0 * state.autoScrollEase * dtStep;
 
-          const rangeA = Math.min(15 * Math.max(window.innerWidth, window.innerHeight), 20000);
+          const rangeA = Math.max(1, Math.min(15 * Math.max(window.innerWidth, window.innerHeight), 20000));
           const targetProgress = state.scrollAccum / rangeA;
           const prevProgress = state.cameraProgress;
           state.cameraProgress += (targetProgress - state.cameraProgress) * 0.15;
