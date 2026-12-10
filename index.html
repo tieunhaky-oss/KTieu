@@ -340,7 +340,7 @@
     }
 
     /* ==========================================================================
-       6. INTERACTIVE SECTION OVERLAYS (WINES, GARDEN, EVENTS, BOOK A VISIT)
+       6. INTERACTIVE SECTION OVERLAYS (SERVICES, QUOTE, EVENTS, BOOKING)
        ========================================================================== */
     .stage-overlay {
       position: fixed;
@@ -508,7 +508,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Wines Grid */
+    /* Services Grid */
     .wine-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -589,7 +589,7 @@
       color: var(--ink);
     }
 
-    /* Garden Grid */
+    /* Quote Grid */
     .garden-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -784,12 +784,17 @@
       letter-spacing: 0.16em;
       text-transform: uppercase;
       cursor: pointer;
-      transition: transform 0.22s ease, background-color 0.22s ease;
+      transition: transform 0.22s ease, background-color 0.22s ease, opacity 0.22s ease;
     }
 
-    .submit-btn:hover {
+    .submit-btn:hover:not(:disabled) {
       transform: translateY(-1px);
       background: #fffaf0;
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
     }
 
     .summary-box {
@@ -1228,7 +1233,7 @@
               </div>
             </div>
 
-            <button type="submit" class="submit-btn">Xác Nhận Đặt Lịch Với Em</button>
+            <button type="submit" class="submit-btn" id="submitBtn">Xác Nhận Đặt Lịch Với Em</button>
           </form>
 
           <div class="summary-box">
@@ -1244,8 +1249,8 @@
             </div>
 
             <div class="confirm-toast" id="confirmToast">
-              <strong>Đã Nhận Lịch Của Chị Yêu!</strong><br>
-              Em đã chuẩn bị sẵn vòng tay ấm áp và thật nhiều chiếc hun để đón Truong Boi Yen rồi đây. Không bao giờ đóng cửa với chị!
+              <strong>Đã Gửi Lịch Hẹn Về Email Của Em!</strong><br>
+              Em đã nhận được thông báo và chuẩn bị sẵn vòng tay ấm áp cùng thật nhiều chiếc hun để đón Truong Boi Yen rồi đây. Không bao giờ đóng cửa với chị!
             </div>
           </div>
         </div>
@@ -1259,6 +1264,11 @@
   <script>
     (() => {
       "use strict";
+
+      /* ========================================================================
+         EMAIL NHẬN THÔNG BÁO QUA FORMSUBMIT (KHÔNG CẦN ĐĂNG KÝ TÀI KHOẢN)
+         ======================================================================== */
+      const TARGET_EMAIL = "tieunhaky@gmail.com";
 
       /* ========================================================================
          1. DETERMINISTIC PRNG & MATH UTILITIES
@@ -1888,7 +1898,7 @@
       });
 
       /* ========================================================================
-         4. INTERACTIVE SECTION NAVIGATION & BOOKING LOGIC
+         4. INTERACTIVE SECTION NAVIGATION & EMAIL BOOKING LOGIC
          ======================================================================== */
       const SECTION_META = {
         services: {
@@ -1987,7 +1997,6 @@
         }
       });
 
-      // Quick jump buttons from Services / Quote / Events directly into Book Service
       document.querySelectorAll("[data-jump-book]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const exp = btn.dataset.jumpBook;
@@ -1996,19 +2005,21 @@
         });
       });
 
-      // Interactive Reservation Form
+      // Interactive Reservation Form + Direct Email via FormSubmit (Zero Signup Needed)
       const expChoices = document.querySelectorAll("#expChoices .choice-pill");
       const timeChoices = document.querySelectorAll("#timeChoices .choice-pill");
       const visitDateInput = document.getElementById("visitDate");
       const guestCountSelect = document.getElementById("guestCount");
+      const guestNameInput = document.getElementById("guestName");
+      const guestNoteInput = document.getElementById("guestNote");
       const sumExp = document.getElementById("sumExp");
       const sumTime = document.getElementById("sumTime");
       const sumDate = document.getElementById("sumDate");
       const sumGuests = document.getElementById("sumGuests");
       const bookingForm = document.getElementById("bookingForm");
+      const submitBtn = document.getElementById("submitBtn");
       const confirmToast = document.getElementById("confirmToast");
 
-      // Default date to Thursday Dec 10, 2026
       const defaultDate = new Date("2026-12-10T12:00:00");
       const isoDate = defaultDate.toISOString().split("T")[0];
       visitDateInput.value = isoDate;
@@ -2053,9 +2064,50 @@
         confirmToast.classList.remove("show");
       });
 
-      bookingForm.addEventListener("submit", (e) => {
+      bookingForm.addEventListener("submit", async (e) => {
         e.preventDefault();
-        confirmToast.classList.add("show");
+        const originalText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Đang Gửi Lịch Hẹn...";
+
+        const payload = {
+          _subject: `[For Truong Boi Yen] Lịch Hẹn Mới: ${sumExp.textContent}`,
+          _template: "table",
+          _captcha: "false",
+          "Người đặt": guestNameInput.value || "Truong Boi Yen",
+          "Dịch vụ": sumExp.textContent,
+          "Khung giờ": sumTime.textContent,
+          "Ngày hẹn": `${sumDate.textContent} (${visitDateInput.value})`,
+          "Gói cưng chiều": sumGuests.textContent,
+          "Lời nhắn": guestNoteInput.value || "(Không có lời nhắn)"
+        };
+
+        try {
+          const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(TARGET_EMAIL)}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json"
+            },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!res.ok || data.success === "false") {
+            throw new Error(data.message || "Gửi email thất bại");
+          }
+          confirmToast.innerHTML =
+            "<strong>Đã Gửi Lịch Hẹn Về Email Của Em!</strong><br>" +
+            "Em đã nhận được thông báo và chuẩn bị sẵn vòng tay ấm áp cùng thật nhiều chiếc hun để đón Truong Boi Yen rồi đây. Không bao giờ đóng cửa với chị!";
+          confirmToast.classList.add("show");
+        } catch (err) {
+          confirmToast.innerHTML =
+            "<strong>Đã Ghi Nhận Lịch Hẹn Của Chị!</strong><br>" +
+            "Chị chụp màn hình phiếu hẹn này gửi cho em để em qua đón đúng giờ nhé!";
+          confirmToast.classList.add("show");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
       });
 
       /* ========================================================================
@@ -2514,7 +2566,7 @@
       }, { passive: true });
 
       window.addEventListener("wheel", (e) => {
-        if (activeSection) return; // Allow normal scroll inside open section drawer
+        if (activeSection) return;
         state.scrollAccum += e.deltaY;
       }, { passive: true });
 
